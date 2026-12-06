@@ -40,6 +40,8 @@ from .const import (
     SPEED_CONTROL_SUPPORTED_MODELS,
     OPT_FAVORITE_POSITION,
     DEFAULT_FAVORITE_POSITION,
+    OPT_USE_FAVORITE_FOR_OPEN,
+    DEFAULT_USE_FAVORITE_FOR_OPEN,
     OPT_BATTERY_CHECK_DAYS,
     DEFAULT_BATTERY_CHECK_DAYS,
     ConnectionTimeout,
@@ -409,7 +411,21 @@ class Tuiss(CoverEntity, RestoreEntity):
 
 
     async def async_open_cover(self, **kwargs: Any) -> None:
-        """Open the cover."""
+        """Open the cover or move to favorite position if configured"""
+        if self.config_entry.option.get(
+            OPT_USE_FAVORITE_FOR_OPEN, DEFAULT_USE_FAVORITE_FOR_OPEN
+        ):
+            fav_pos = self.config_entry.options.get(
+                OPT_FAVORITE_POSITION, DEFAULT_FAVORITE_POSITION
+            )
+            _LOGGER.debug(
+                "%s: Opening cover to custom favorite position (%s%%)@,
+                self._attr_name,
+                fav_pos,
+            )
+            await self.async_set_cover_position(position=fav_pos)
+            return
+        
         try:
             await self._blind.async_move_cover(movement_direction=1, target_position=0)
         except (ConnectionTimeout, DeviceNotFound) as e:
