@@ -1,4 +1,4 @@
-"""Position presets mixin for Tuiss Smartview BLE blinds."""
+"""Position presets mixin for BLE blinds."""
 from __future__ import annotations
 
 import logging
@@ -10,7 +10,7 @@ from .const import ConnectionTimeout, DeviceNotFound
 _LOGGER = logging.getLogger(__name__)
 
 
-class TuissPresetsMixin:
+class BlindPresetsMixin:
     """Mixin providing HA-side software position presets."""
 
     async def async_load_presets(self) -> None:
