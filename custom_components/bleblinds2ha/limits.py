@@ -1,4 +1,4 @@
-"""Limits configuration mixin for Tuiss Smartview BLE blinds."""
+"""Limits configuration mixin for BLE blinds."""
 from __future__ import annotations
 
 import asyncio
@@ -20,7 +20,7 @@ from .const import (
 _LOGGER = logging.getLogger(__name__)
 
 
-class TuissLimitsMixin:
+class BlindLimitsMixin:
     """Mixin providing hardware limit calibration and motion heartbeat."""
 
     def limits_heartbeat_start(self, move_command: str) -> None:
