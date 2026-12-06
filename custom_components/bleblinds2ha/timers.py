@@ -1,4 +1,4 @@
-"""Hardware timers mixin for Tuiss Smartview BLE blinds."""
+"""Hardware timers mixin for BLE blinds."""
 from __future__ import annotations
 
 import asyncio
@@ -25,7 +25,7 @@ from .protocol import create_timer_command, split_data
 _LOGGER = logging.getLogger(__name__)
 
 
-class TuissTimersMixin:
+class BlindTimersMixin:
     """Mixin providing on-blind firmware timer scheduling and management."""
 
     def create_timer_command(
