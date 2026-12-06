@@ -18,7 +18,11 @@ class TuissBlind(BaseBlind):
     def _get_connection_message(self) -> str:
         """Return Tuiss connection handshake."""
         return CONNECTION_MESSAGE_TUISS
-
+    
+    def _get_battery_command(self) -> str:
+        """Return Tuiss battery query command."""
+        return CMD_BATTERY_STATUS_TUISS
+    
     def _get_battery_command(self) -> str:
         """Return Tuiss battery query command."""
         return CMD_BATTERY_STATUS_TUISS
