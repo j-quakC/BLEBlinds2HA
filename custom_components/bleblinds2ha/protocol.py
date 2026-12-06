@@ -9,7 +9,7 @@ from .const import (
     CMD_POSITION_PREFIX_TUISS,
     CMD_POSITION_PREFIX_3L,
     CMD_TIMER_CREATE_BASE,
-    CMD_TIME_CREATE_TYPE,
+    CMD_TIMER_CREATE_TYPE,
     PROTOCOL_3L,
     PROTOCOL_TUISS,
 )
@@ -70,7 +70,7 @@ def create_timer_command(index: str, days: list[str], time: str, position: float
     timer_index = int(index)
 
     hex_command = (
-        f"{CMD_TIMER_CREATE_BASE}{timer_index:02x}{CMD_TIMER_CREATE_TYPE"
+        f"{CMD_TIMER_CREATE_BASE}{timer_index:02x}{CMD_TIMER_CREATE_TYPE}"
         f"{day_bits:02x}{hours:02x}{minutes:02x}00"
         f"{position_byte_1:02x}{position_byte_2:02x}"
     )
