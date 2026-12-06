@@ -1,4 +1,4 @@
-"""Tuiss2HA integration."""
+"""BLEBlinds2HA integration."""
 from __future__ import annotations
 
 import logging
@@ -24,6 +24,9 @@ from .const import (
     DOMAIN,
     CONF_BLIND_HOST,
     CONF_BLIND_NAME,
+    CONF_PROTOCOL,
+    PROTOCOL_TUISS,
+    PROTOCOL_3L,
     OPT_RESTART_POSITION,
     DEFAULT_RESTART_POSITION,
     OPT_RESTART_ATTEMPTS,
@@ -102,8 +105,13 @@ APPLY_PRESET_SCHEMA = vol.Schema(
 )
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Set up Tuiss2HA from a config entry."""
-    hub = Hub(hass, entry.data[CONF_BLIND_HOST], entry.data[CONF_BLIND_NAME])
+    """Set up BLEBlinds2HA from a config entry."""
+    hub = Hub(
+        hass,
+        entry.data[CONF_BLIND_HOST],
+        entry.data[CONF_BLIND_NAME],
+        protocol = entry.data.get(CONF_PROTOCOL, PROTOCOL_TUISS),
+    )
 
     for blind in hub.blinds:
 
