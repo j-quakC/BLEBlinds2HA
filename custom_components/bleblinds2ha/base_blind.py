@@ -1,4 +1,4 @@
-"""Tuiss Smartview and Blinds2go BLE Home."""
+"""BLE Base Blind."""
 
 from __future__ import annotations
 
@@ -39,53 +39,23 @@ from .const import (
     CMD_SPEED_COMFORT,
     CMD_SPEED_SLOW,
 )
-from .limits import TuissLimitsMixin
-from .presets import TuissPresetsMixin
+from .limits import BlindLimitsMixin
+from .presets import BlindPresetsMixin
 from .protocol import (
     build_timestamp_command,
     create_timer_command,
     hex_convert,
     split_data,
 )
-from .timers import TuissTimersMixin
+from .timers import BlindTimersMixin
 
 _LOGGER = logging.getLogger(__name__)
 
-
-class Hub:
-    """Tuiss BLE hub."""
-
-    manufacturer = "Tuiss Smartview"
-
-    def __init__(self, hass: HomeAssistant, host: str, name: str) -> None:
-        """Init dummy hub."""
-        self._host = host
-        self._hass = hass
-        self._name = name
-        self._id = host
-        self.blinds = [TuissBlind(self._host, self._name, self)]
-
-    @property
-    def hub_id(self) -> str:
-        """ID for dummy hub."""
-        return self._id
-
-    @property
-    def host(self) -> str:
-        """Return the host address."""
-        return self._host
-
-    @property
-    def name(self) -> str:
-        """Return the hub name."""
-        return self._name
-
-
-class TuissBlind(TuissLimitsMixin, TuissTimersMixin, TuissPresetsMixin):
-    """Tuiss Blind object."""
+class BaseBlind(BlindLimitsMixin, BlindTimersMixin, BlindPresetsMixin):
+    """Base Blind object."""
 
     def __init__(self, host: str, name: str, hub: Hub) -> None:
-        """Init tuiss blind."""
+        """Init base blind."""
         self._id = host  # also the host address
         self.host = host
         self.name = name
@@ -123,16 +93,29 @@ class TuissBlind(TuissLimitsMixin, TuissTimersMixin, TuissPresetsMixin):
         self._notify_registered = False
         self._post_move_task: asyncio.Task | None = None
         self.timers = {}
-        self._store = Store(self.hub._hass, 1, f"tuiss2ha_{self.host.replace(':', '').lower()}_schedules")
+        self._store = Store(self.hub._hass, 1, f"t{DOMAIN}_{self.host.replace(':', '').lower()}_schedules")
         self._limits_heartbeat_task: asyncio.Task | None = None
         # HA-side named position presets (separate from firmware timers).
         self.presets: dict[str, float] = {}
         self._presets_store = Store(
             self.hub._hass,
             1,
-            f"tuiss2ha_{self.host.replace(':', '').lower()}_presets",
+            f"{DOMAIN}_{self.host.replace(':', '').lower()}_presets",
         )
+        
+    protocol: str = PROTOCOL_TUISS
 
+    def _get_connection_message(self) -> str:
+        raise NotImplementedError
+
+    def _get_battery_command(self) -> str:
+        raise NotImplementedError
+
+    def _parse_position_from_d1(self, decimals: list[int]) -> float:
+        raise NotImplementedError
+
+    def _parse_position_from_d2(self, decimals: list[int]) -> float:
+        raise NotImplementedError
 
     @property
     def blind_id(self) -> str:
@@ -255,7 +238,7 @@ class TuissBlind(TuissLimitsMixin, TuissTimersMixin, TuissPresetsMixin):
         ):
             raise NoConnectableBluetoothAdapter(
                 "No connectable Bluetooth adapter. Shelly and similar devices are passive-only. "
-                "You need an ESPHome Bluetooth proxy or a USB Bluetooth adapter to control Tuiss blinds."
+                "You need an ESPHome Bluetooth proxy or a USB Bluetooth adapter to control BLE blinds."
             )
         raise ConnectionTimeout(f"{self.name}: Connection failed too many times [{self._restart_attempts}]")
 
@@ -279,7 +262,7 @@ class TuissBlind(TuissLimitsMixin, TuissTimersMixin, TuissPresetsMixin):
             self._notify_registered = False  # fresh connection has no subscriptions
             
             # send the maintain connection message
-            await self._client.write_gatt_char(UUID, bytes.fromhex(CONNECTION_MESSAGE))
+            await self._client.write_gatt_char(UUID, bytes.fromhex(self._get_connection_messag()))
 
             # send the connection timestamp message
             await self.send_timestamp()
@@ -377,7 +360,7 @@ class TuissBlind(TuissLimitsMixin, TuissTimersMixin, TuissPresetsMixin):
     ## SET METHODS ###################################################################################
     ##################################################################################################
     async def set_position(self, userPercent) -> None:
-        """Set the position of the blind converting from HA to Tuiss first."""
+        """Set the position of the blind converting from HA to Blind first."""
         await self.ensure_connected()
 
         assert self._client is not None
@@ -502,7 +485,7 @@ class TuissBlind(TuissLimitsMixin, TuissTimersMixin, TuissPresetsMixin):
             self.publish_updates()
 
         try:
-            command = bytes.fromhex(CMD_BATTERY_STATUS)
+            command = bytes.fromhex(self._get_battery_comand())
             await self.get_from_blind(command, self.battery_callback)
         finally:
             if not from_move:
@@ -539,14 +522,22 @@ class TuissBlind(TuissLimitsMixin, TuissTimersMixin, TuissPresetsMixin):
         """Wait for response from the blind and updates entity status."""
         decimals = self.split_data(data)
         _LOGGER.debug("%s: battery_callback raw decimals (len=%d): %s", self.name, len(decimals), decimals)
-        matched = len(decimals) > 4 and decimals[4] == 210
+        matched = len(decimals) > 4 and decimals[4] in (
+            NOTIFY_OPCODE_STATUS,
+            NOTIFY_OPCODE_MOVE_COMPLETE,
+        )
 
         if matched:
             if len(decimals) < 6:
                 _LOGGER.debug("%s: Battery response too short to read level — assuming low", self.name)
                 self._battery_status = True
-            elif decimals[5] >= 10:
-                _LOGGER.debug("%s: Battery low (decimals[5]=%d >= 10)", self.name, decimals[5])
+            elif decimals[5] >= BATTERY_LOW_THRESHOLD:
+                _LOGGER.debug(
+                    "%s: Battery low (decimals[5]=%d >= %d)",
+                    self.name,
+                    decimals[5],
+                    BATTERY_LOW_THRESHOLD,
+                )
                 self._battery_status = True
             else:
                 _LOGGER.debug("%s: Battery good (decimals[5]=%d < 10)", self.name, decimals[5])
@@ -580,7 +571,7 @@ class TuissBlind(TuissLimitsMixin, TuissTimersMixin, TuissPresetsMixin):
             )
             return
 
-        blindPos = (decimals[7] + (256 * decimals[8])) / 10
+        blindPos = self._parse_position_from_d1(decimals)
         _LOGGER.debug("%s: Blind position is %s", self.name, blindPos)
         self._current_cover_position = blindPos
         self.publish_updates()
@@ -594,8 +585,8 @@ class TuissBlind(TuissLimitsMixin, TuissTimersMixin, TuissPresetsMixin):
         _LOGGER.debug(
             "%s: Received response during movement: %s", self.name, decimals
         )
-        if len(decimals) >= 9 and decimals[4] == 210:
-            blindPos = decimals[6]
+        if len(decimals) >= 9 and decimals[4] == NOTIFY_OPCODE_MOVE_COMPLETE:
+            blindPos = self._parse_position_from_d2(decimals)
             self._current_cover_position = blindPos
             self.publish_updates()
 
@@ -629,8 +620,8 @@ class TuissBlind(TuissLimitsMixin, TuissTimersMixin, TuissPresetsMixin):
         await self.send_command(UUID, build_timestamp_command(dt_util.now()))
 
     def hex_convert(self, user_percent: float) -> str:
-        """Convert the Home Assistant position percentage (0-100) to the Tuiss hex command."""
-        return hex_convert(user_percent)
+        """Convert the Home Assistant position percentage (0-100) to the BLE hex command."""
+        return hex_convert(user_percent, self.protocol)
 
     def split_data(self, data: bytearray) -> list[int]:
         """Convert the byte response into a list of decimals."""
