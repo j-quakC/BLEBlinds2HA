@@ -100,7 +100,8 @@
             "blind_is_moving": "The blind is currently moving. Please wait for it to stop before changing the speed.",
             "position_unknown": "Cannot set limit - blind position is unknown. Move the blind first.",
             "limits_not_set": "Both lower and upper limits must be set before closing this dialog.",
-            "multiple_actions_selected": "Please select only one action at a time."
+            "multiple_actions_selected": "Please select only one action at a time.",
+            "favorite_percent_max_100": "Favorite position cannot exceed 100 when unit is set to Percent."
         }
     },
     "services": {
