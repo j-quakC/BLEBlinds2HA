@@ -4,7 +4,7 @@
 DOMAIN = "bleblinds2ha"
 
 CONF_BLIND_HOST = "host"
-CONF_BLIND_NAME = "name
+CONF_BLIND_NAME = "name"
 CONF_PROTOCOL = "protocol"
 
 PROTOCOL_TUISS = "tuiss"
