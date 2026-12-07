@@ -23,7 +23,8 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN, SPEED_CONTROL_SUPPORTED_MODELS
-from .hub import TuissBlind, Hub
+from .hub import Hub
+from .base_blind import BaseBlind
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -55,20 +56,20 @@ async def async_setup_entry(
     for blind in hub.blinds:
         existing_sensors = []
         for timer_id in blind.timers:
-            existing_sensors.append(TuissTimerSensor(blind, timer_id))
+            existing_sensors.append(BlindTimerSensor(blind, timer_id))
             _LOGGER.debug("%s: Adding existing timer sensor %s for blind %s", blind.name, timer_id, blind.blind_id)
         if existing_sensors:
             async_add_entities(existing_sensors)
 
         # Add standard sensors for all blinds
         new_sensors = [
-            TuissSignalSensor(blind),
-            TuissModelSensor(blind),
-            TuissLastBatteryCheckSensor(blind),
-            TuissBatteryCheckIntervalSensor(blind),
-            TuissTraversalSpeedSensor(blind),
-            TuissLastConnectionErrorSensor(blind),
-            TuissBlindSpeedSensor(blind),
+            BlindSignalSensor(blind),
+            BlindModelSensor(blind),
+            BlindLastBatteryCheckSensor(blind),
+            BlindBatteryCheckIntervalSensor(blind),
+            BlindTraversalSpeedSensor(blind),
+            BlindLastConnectionErrorSensor(blind),
+            BlindSpeedSensor(blind),
         ]
 
         async_add_entities(new_sensors)
@@ -79,7 +80,7 @@ async def async_setup_entry(
             def async_add_timer_sensor(timer_id: str) -> None:
                 """Add a new timer sensor dynamically."""
                 _LOGGER.debug("%s: Dynamically adding new timer sensor %s for blind %s", current_blind.name, timer_id, current_blind.blind_id)
-                async_add_entities([TuissTimerSensor(current_blind, timer_id)])
+                async_add_entities([BlindTimerSensor(current_blind, timer_id)])
             return async_add_timer_sensor
 
         config_entry.async_on_unload(
@@ -139,14 +140,14 @@ async def async_setup_entry(
             schema=vol.Schema({vol.Required("entity_id"): cv.entity_id}),
         )
 
-class TuissTimerSensor(SensorEntity):
-    """Representation of a Tuiss Timer."""
+class BlindTimerSensor(SensorEntity):
+    """Representation of a Blind Timer."""
     
     _attr_icon = "mdi:timer-outline"
     _attr_has_entity_name = True
     _attr_should_poll = False
     
-    def __init__(self, blind: TuissBlind, timer_id: str) -> None:
+    def __init__(self, blind: BaseBlind, timer_id: str) -> None:
         """Initialize the sensor."""
         self._blind = blind
         self._timer_id = timer_id
@@ -186,7 +187,7 @@ class TuissTimerSensor(SensorEntity):
             self._attr_native_value = "Unknown"
             self._attr_extra_state_attributes = {}
             
-        _LOGGER.debug("%s: Initialized TuissTimerSensor %s with name: %s", self._blind.name, self._attr_unique_id, self._attr_name)
+        _LOGGER.debug("%s: Initialized BlindTimerSensor %s with name: %s", self._blind.name, self._attr_unique_id, self._attr_name)
 
     @property
     def device_info(self) -> DeviceInfo:
@@ -198,7 +199,7 @@ class TuissTimerSensor(SensorEntity):
     async def async_added_to_hass(self) -> None:
         """Run when entity about to be added."""
         await super().async_added_to_hass()
-        _LOGGER.debug("%s: TuissTimerSensor added to HA: %s (Entity ID: %s)", self._blind.name, self._attr_name, self.entity_id)
+        _LOGGER.debug("%s: BlindTimerSensor added to HA: %s (Entity ID: %s)", self._blind.name, self._attr_name, self.entity_id)
         
         @callback
         def handle_delete() -> None:
@@ -225,8 +226,8 @@ class TuissTimerSensor(SensorEntity):
 
 
 
-class TuissSignalSensor(SensorEntity):
-    """Tuiss Signal Strength Sensor."""
+class BlindSignalSensor(SensorEntity):
+    """Blind Signal Strength Sensor."""
 
     _attr_has_entity_name = True
     _attr_device_class = SensorDeviceClass.SIGNAL_STRENGTH
@@ -234,7 +235,7 @@ class TuissSignalSensor(SensorEntity):
     _attr_native_unit_of_measurement = SIGNAL_STRENGTH_DECIBELS_MILLIWATT
     _attr_entity_category = EntityCategory.DIAGNOSTIC
 
-    def __init__(self, blind: TuissBlind) -> None:
+    def __init__(self, blind: BaseBlind) -> None:
         """Initialize the sensor."""
         self.blind = blind
         self._attr_unique_id = f"{self.blind.blind_id}_signal_strength"
@@ -272,14 +273,14 @@ class TuissSignalSensor(SensorEntity):
         self.async_write_ha_state()
 
 
-class TuissModelSensor(SensorEntity):
-    """Tuiss Blind Model Sensor."""
+class BlindModelSensor(SensorEntity):
+    """Blind Blind Model Sensor."""
 
     _attr_has_entity_name = True
     _attr_entity_category = EntityCategory.DIAGNOSTIC
     _attr_icon = "mdi:tag"
 
-    def __init__(self, blind: TuissBlind) -> None:
+    def __init__(self, blind: BaseBlind) -> None:
         """Initialize the sensor."""
         self.blind = blind
         self._attr_unique_id = f"{self.blind.blind_id}_model"
@@ -316,14 +317,14 @@ class TuissModelSensor(SensorEntity):
         self.async_write_ha_state()
 
 
-class TuissBlindSpeedSensor(SensorEntity):
-    """Tuiss Blind Speed Sensor."""
+class BlindSpeedSensor(SensorEntity):
+    """Blind Blind Speed Sensor."""
 
     _attr_has_entity_name = True
     _attr_entity_category = EntityCategory.DIAGNOSTIC
     _attr_icon = "mdi:speedometer"
 
-    def __init__(self, blind: TuissBlind) -> None:
+    def __init__(self, blind: BaseBlind) -> None:
         """Initialize the sensor."""
         self.blind = blind
         self._attr_unique_id = f"{self.blind.blind_id}_blind_speed"
@@ -367,14 +368,14 @@ class TuissBlindSpeedSensor(SensorEntity):
         self.async_write_ha_state()
 
 
-class TuissLastBatteryCheckSensor(SensorEntity, RestoreEntity):
-    """Tuiss Last Battery Check Timestamp Sensor."""
+class BlindLastBatteryCheckSensor(SensorEntity, RestoreEntity):
+    """Blind Last Battery Check Timestamp Sensor."""
 
     _attr_has_entity_name = True
     _attr_device_class = SensorDeviceClass.TIMESTAMP
     _attr_entity_category = EntityCategory.DIAGNOSTIC
 
-    def __init__(self, blind: TuissBlind) -> None:
+    def __init__(self, blind: BaseBlind) -> None:
         """Initialize the sensor."""
         self.blind = blind
         self._attr_unique_id = f"{self.blind.blind_id}_last_battery_check"
@@ -420,14 +421,14 @@ class TuissLastBatteryCheckSensor(SensorEntity, RestoreEntity):
         self.async_write_ha_state()
 
 
-class TuissBatteryCheckIntervalSensor(SensorEntity):
-    """Tuiss Battery Check Interval Sensor."""
+class BlindBatteryCheckIntervalSensor(SensorEntity):
+    """Blind Battery Check Interval Sensor."""
 
     _attr_has_entity_name = True
     _attr_entity_category = EntityCategory.DIAGNOSTIC
     _attr_icon = "mdi:calendar-clock"
 
-    def __init__(self, blind: TuissBlind) -> None:
+    def __init__(self, blind: BaseBlind) -> None:
         """Initialize the sensor."""
         self.blind = blind
         self._attr_unique_id = f"{self.blind.blind_id}_battery_check_interval"
@@ -469,8 +470,8 @@ class TuissBatteryCheckIntervalSensor(SensorEntity):
         self.async_write_ha_state()
 
 
-class TuissTraversalSpeedSensor(SensorEntity):
-    """Tuiss Traversal Speed Sensor."""
+class BlindTraversalSpeedSensor(SensorEntity):
+    """Blind Traversal Speed Sensor."""
 
     _attr_has_entity_name = True
     _attr_entity_category = EntityCategory.DIAGNOSTIC
@@ -479,7 +480,7 @@ class TuissTraversalSpeedSensor(SensorEntity):
     _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_suggested_display_precision = 2
 
-    def __init__(self, blind: TuissBlind) -> None:
+    def __init__(self, blind: BaseBlind) -> None:
         """Initialize the sensor."""
         self.blind = blind
         self._attr_unique_id = f"{self.blind.blind_id}_traversal_speed"
@@ -521,14 +522,14 @@ class TuissTraversalSpeedSensor(SensorEntity):
         self.async_write_ha_state()
 
 
-class TuissLastConnectionErrorSensor(SensorEntity):
-    """Tuiss Last Connection Error Sensor."""
+class BlindLastConnectionErrorSensor(SensorEntity):
+    """Blind Last Connection Error Sensor."""
 
     _attr_has_entity_name = True
     _attr_entity_category = EntityCategory.DIAGNOSTIC
     _attr_icon = "mdi:alert-circle-outline"
 
-    def __init__(self, blind: TuissBlind) -> None:
+    def __init__(self, blind: BaseBlind) -> None:
         """Initialize the sensor."""
         self.blind = blind
         self._attr_unique_id = f"{self.blind.blind_id}_last_connection_error"
