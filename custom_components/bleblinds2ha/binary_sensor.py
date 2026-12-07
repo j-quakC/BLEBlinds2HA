@@ -22,7 +22,7 @@ _LOGGER = logging.getLogger(__name__)
 async def async_setup_entry(
     hass: HomeAssistant, entry: ConfigEntry, async_add_entities
 ) -> None:
-    """Set up Tuiss2ha Battery sensor."""
+    """Set up BLEBlinds2ha Battery sensor."""
     hub = hass.data[DOMAIN][entry.entry_id]
     sensors = []
     for blind in hub.blinds:
@@ -46,7 +46,7 @@ async def async_get_battery_status(entity, service_call):
 
 
 class BatterySensor(BinarySensorEntity, RestoreEntity):
-    """Battery sensor for Tuiss2HA Cover."""
+    """Battery sensor for BLEBlinds2HA Cover."""
 
     should_poll = False
 
@@ -115,7 +115,7 @@ class BatterySensor(BinarySensorEntity, RestoreEntity):
 
 
 class ConnectionStatusSensor(BinarySensorEntity):
-    """Connection status sensor for Tuiss2HA Cover."""
+    """Connection status sensor for BLEBlinds2HA Cover."""
 
     should_poll = False
     _attr_entity_category = EntityCategory.DIAGNOSTIC
@@ -147,7 +147,7 @@ class ConnectionStatusSensor(BinarySensorEntity):
 
 
 class LockStatusSensor(BinarySensorEntity):
-    """Lock status sensor for Tuiss2HA Cover.
+    """Lock status sensor for BLEBlinds2HA Cover.
 
     Reports whether the blind is available for operation.
     HA LOCK device class convention: is_on=True means "Unlocked"
