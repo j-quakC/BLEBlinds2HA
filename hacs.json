@@ -1,7 +1,7 @@
 {
-  "name": "Tuiss Smartview Blinds",
+  "name": "BLE Blinds",
   "render_readme": true,
   "zip_release": true,
-  "filename": "tuiss2ha.zip",
+  "filename": "bleblinds2ha.zip",
   "homeassistant": "2024.3.0"
 }
