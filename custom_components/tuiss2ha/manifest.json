@@ -1,6 +1,6 @@
 {
-  "domain": "tuiss2ha",
-  "name": "Tuiss Smartview",
+  "domain": "bleblinds2ha",
+  "name": "BLE Blinds",
   "after_dependencies": [
     "bluetooth",
     "esphome"
@@ -37,27 +37,35 @@
       "local_name": "TS2900",
       "manufacturer_id": 89,
       "connectable": true
+    },
+    {
+      "local_name": "WOOD*",
+      "connectable": true
+    },
+    {
+      "local_name": "3L*",
+      "connectable": true
     }
   ],
   "categories": [
     "blinds_curtains"
   ],
   "codeowners": [
-    "@pink88"
+    "@j-quakC"
   ],
   "config_flow": true,
   "dependencies": [
     "bluetooth_adapters"
   ],
-  "documentation": "https://github.com/pink88/Tuiss2HA",
+  "documentation": "https://github.com/j-quakC/BLEBlinds2HA",
   "iot_class": "assumed_state",
-  "issue_tracker": "https://github.com/pink88/Tuiss2HA/issues",
+  "issue_tracker": "https://github.com/j-quakC/BLEBlinds2HA/issues",
   "loggers": [
-    "custom_components.tuiss2ha"
+    "custom_components.bleblinds2ha"
   ],
   "requirements": [
     "bleak>=0.21.1",
     "bleak-retry-connector>=3.2.1"
   ],
-  "version": "1.17.2"
+  "version": "1.0.0"
 }
