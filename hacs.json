@@ -1,7 +1,5 @@
 {
-  "name": "BLE Blinds",
+  "name": "BLE Blinds 2 HA",
   "render_readme": true,
-  "zip_release": true,
-  "filename": "bleblinds2ha.zip",
   "homeassistant": "2024.3.0"
 }
