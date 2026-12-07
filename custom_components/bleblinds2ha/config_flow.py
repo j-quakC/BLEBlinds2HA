@@ -1,4 +1,4 @@
-"""Config flow for Tuiss2ha integration."""
+"""Config flow for BLEBlinds2ha integration."""
 
 from __future__ import annotations
 
@@ -18,6 +18,9 @@ from homeassistant.helpers import device_registry, selector
 from .const import (
     CONF_BLIND_HOST,
     CONF_BLIND_NAME,
+    CONF_PROTOCOL,
+    PROTOCOL_TUISS,
+    PROTOCOL_3L,
     DOMAIN,
     OPT_RESTART_POSITION,
     OPT_RESTART_ATTEMPTS,
@@ -35,6 +38,8 @@ from .const import (
     NoConnectableBluetoothAdapter,
     OPT_FAVORITE_POSITION,
     DEFAULT_FAVORITE_POSITION,
+    OPT_USE_FAVORITE_FOR_OPEN,
+    DEFAULT_USE_FAVORITE_FOR_OPEN,
     OPT_BATTERY_CHECK_DAYS,
     DEFAULT_BATTERY_CHECK_DAYS,
 )
@@ -46,12 +51,21 @@ STEP_DATA_SCHEMA = vol.Schema(
     {
         vol.Required(CONF_BLIND_HOST): str,
         vol.Required(CONF_BLIND_NAME): str,
+        vol.Required(CONF_PROTOCOL, default=PROTOCOL_TUISS): selector.SelectSelector(
+            selector.SelectSelectorConfig(
+                options=[
+                    {"value": PROTOCOL_TUISS, "label": "Tuiss SmartView"},
+                    {"value": PROTOCOL_3L, "label": "3L / Blinds2Go"},
+                ],
+                mode=selector.SelectSelectorMode.DROPDOWN,
+            )
+        ),
     }
 )
 
 
 class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
-    """Handle config flow for Tuiss2HA."""
+    """Handle config flow for BLEBlinds2HA."""
 
     VERSION = 1
 
@@ -140,6 +154,13 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     ) -> FlowResult:
         _LOGGER.debug("%s: Ready to add the device %s", self._discovery_info.name, self._discovery_info.address)
 
+        discovered_name = (self._discovery_info.name or "").upper()
+        default_protocol = (
+            PROTOCOL_3L
+            if discovered_name.startswith(("WOOD", "3L"))
+            else PROTOCOL_TUISS
+        )
+        
         if user_input is not None:
             _LOGGER.debug(
                 "%s: Ready to add the device %s",
@@ -154,7 +175,22 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         return self.async_show_form(
             step_id="confirm",
-            data_schema=vol.Schema({vol.Required(CONF_BLIND_NAME): str}),
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_BLIND_NAME): str,
+                    vol.Required(
+                        CONF_PROTOCOL, default=default_protocol
+                    ): selector.SelectSelector(
+                        selector.SelectSelectorConfig(
+                            options=[
+                                {"value": PROTOCOL_TUISS, "label": "Tuiss SmartView"},
+                                {"value": PROTOCOL_3L, "label": "3L / Blinds2Go"},
+                            ],
+                            mode=selector.SelectSelectorMode.DROPDOWN,
+                        )
+                    ),
+                }
+            ),
             description_placeholders=self.context["title_placeholders"],
         )
 
@@ -170,7 +206,12 @@ async def validate_input(hass: HomeAssistant, data: dict) -> dict[str, Any]:
         raise InvalidName
 
     try:
-        hub = Hub(hass, data[CONF_BLIND_HOST], data[CONF_BLIND_NAME])
+        hub = Hub(
+            hass,
+            data[CONF_BLIND_HOST],
+            data[CONF_BLIND_NAME],
+            protocol=data.get(CONF_PROTOCOL, PROTOCOL_TUISS),
+        )
         await hub.blinds[0].get_blind_position()
         await hub.blinds[0].disconnect()
     except DeviceNotFound:
@@ -186,7 +227,7 @@ async def validate_input(hass: HomeAssistant, data: dict) -> dict[str, Any]:
 
 
 class OptionsFlowHandler(config_entries.OptionsFlow):
-    """Handle Tuiss options."""
+    """Handle BLE Blinds options."""
 
     def __init__(self) -> None:
         """Initialize options flow."""
@@ -195,7 +236,7 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
-        """Manage Tuiss options."""
+        """Manage BLE Blinds options."""
         errors: dict[str, str] = {}
         hub: Hub | None = self.hass.data[DOMAIN].get(self.config_entry.entry_id)
 
@@ -233,7 +274,7 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
         # Build the options form.
         # Read live model from the blind object — device registry's model
         # field is set once at device registration and may hold the BLE
-        # advertisement name ("Tuiss Smartview") rather than the actual
+        # advertisement name ("BLE Blinds") rather than the actual
         # hardware model ("TS2600"), which would hide model-specific
         # options like speed control.
         model_type = ""
@@ -277,6 +318,12 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
             ): selector.NumberSelector(
                 selector.NumberSelectorConfig(min=0, max=100, step=1, mode="slider")
             ),
+            vol.Optional(
+                OPT_USE_FAVORITE_FOR_OPEN,
+                default=self.config_entry.options.get(
+                    OPT_USE_FAVORITE_FOR_OPEN, DEFAULT_USE_FAVORITE_FOR_OPEN
+                ),
+            ): bool,
             # Limit configuration button
             vol.Optional("configure_limits", default=False): bool,
             # Delete all timers button
