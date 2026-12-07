@@ -69,6 +69,10 @@ DEFAULT_BLIND_SPEED = "Standard"
 BLIND_SPEED_LIST = ["Standard", "Comfort", "Slow"]
 
 OPT_FAVORITE_POSITION = "blind_favorite_position"
+OPT_FAVORITE_UNIT = "blind_favorite_unit"
+FAVORITE_UNIT_PERCENT = "percent"
+FAVORITE_UNIT_DEGREES = "degrees"
+DEFAULT_FAVORITE_POSITION_DEGREES = 90
 DEFAULT_FAVORITE_POSITION = 50
 
 OPT_USE_FAVORITE_FOR_OPEN = "use_favorite_for_open"
