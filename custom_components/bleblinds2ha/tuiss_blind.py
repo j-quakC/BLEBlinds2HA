@@ -23,7 +23,7 @@ class TuissBlind(BaseBlind):
         """Return Tuiss battery query command."""
         return CMD_BATTERY_STATUS_TUISS
     
-    ddef _get_reactivate_command(self) -> str:
+    def _get_reactivate_command(self) -> str:
         """Return Tuiss reactivate command."""
     return CMD_BLIND_REACTIVATE_TUISS
 
