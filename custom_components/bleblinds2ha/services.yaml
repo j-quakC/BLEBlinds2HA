@@ -4,7 +4,7 @@ get_battery_status:
   # use this service instead to return true/false when battery is low
   target:
     entity:
-      integration: tuiss2ha
+      integration: bleblinds2ha
       domain: binary_sensor
 
 get_blind_position:
@@ -13,7 +13,7 @@ get_blind_position:
   # to that shown in home assistant
   target:
     entity:
-      integration: tuiss2ha
+      integration: bleblinds2ha
       domain: cover
 
 set_blind_position:
@@ -21,7 +21,7 @@ set_blind_position:
   # cover position setting mechanism
   target:
     entity:
-      integration: tuiss2ha
+      integration: bleblinds2ha
       domain: cover
   fields:
     position:
@@ -41,7 +41,7 @@ simultaneous_blind_positioning:
       required: true
       selector:
         entity:
-          integration: tuiss2ha
+          integration: bleblinds2ha
           domain: cover
           multiple: true
     favourite:
@@ -58,7 +58,7 @@ simultaneous_blind_positioning:
 set_blind_speed:
   target:
     entity:
-      integration: tuiss2ha
+      integration: bleblinds2ha
       domain: cover
   fields:
     speed:
@@ -73,12 +73,13 @@ set_blind_speed:
 force_unlock:
   target:
     entity:
+      integration: bleblinds2ha
       domain: cover
 
 add_blind_timer:
   target:
     entity:
-      integration: tuiss2ha
+      integration: bleblinds2ha
       domain: cover
   fields:
     position:
@@ -121,7 +122,7 @@ delete_blind_timer:
       required: true
       selector:
         entity:
-          integration: tuiss2ha
+          integration: bleblinds2ha
           domain: sensor
           multiple: false
 
@@ -133,7 +134,7 @@ save_preset:
       required: true
       selector:
         entity:
-          integration: tuiss2ha
+          integration: bleblinds2ha
           domain:
             - cover
             - select
@@ -159,7 +160,7 @@ save_current_position_as_preset:
       required: true
       selector:
         entity:
-          integration: tuiss2ha
+          integration: bleblinds2ha
           domain:
             - cover
             - select
@@ -175,7 +176,7 @@ delete_preset:
       required: true
       selector:
         entity:
-          integration: tuiss2ha
+          integration: bleblinds2ha
           domain:
             - cover
             - select
@@ -191,7 +192,7 @@ apply_preset:
       required: true
       selector:
         entity:
-          integration: tuiss2ha
+          integration: bleblinds2ha
           domain:
             - cover
             - select
