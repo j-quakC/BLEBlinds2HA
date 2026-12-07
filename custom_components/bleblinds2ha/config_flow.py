@@ -38,6 +38,10 @@ from .const import (
     NoConnectableBluetoothAdapter,
     OPT_FAVORITE_POSITION,
     DEFAULT_FAVORITE_POSITION,
+    DEFAULT_FAVORITE_POSITION_DEGREES,
+    OPT_FAVORITE_UNIT,
+    FAVORITE_UNIT_PERCENT,
+    FAVORITE_UNIT_DEGREES,
     OPT_USE_FAVORITE_FOR_OPEN,
     DEFAULT_USE_FAVORITE_FOR_OPEN,
     OPT_BATTERY_CHECK_DAYS,
@@ -266,8 +270,14 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
                 new_speed = user_input.get(OPT_BLIND_SPEED, DEFAULT_BLIND_SPEED)
                 speed_has_changed = new_speed != current_speed
 
+                is_3l = getattr(blind_device, "protocol", PROTOCOL_TUISS) == PROTOCOL_3L
+                chosen_unit = user_input.get(OPT_FAVORITE_UNIT, FAVORITE_UNIT_DEGREES)
+                chosen_fav = float(user_input.get(OPT_FAVORITE_POSITION, 0))
+
                 if is_moving and speed_has_changed:
                     errors["base"] = "blind_is_moving"
+                elif is_3l and chosen_unit == FAVORITE_UNIT_PERCENT and chosen_fav > 100:
+                    errors["base"] = "favorite_percent_max_100"
                 elif not errors:
                     return self.async_create_entry(title="", data=user_input)
 
