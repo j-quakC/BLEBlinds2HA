@@ -320,25 +320,66 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
             ): selector.NumberSelector(
                 selector.NumberSelectorConfig(min=0, max=365, step=1, mode="box")
             ),
-            vol.Required(
-                OPT_FAVORITE_POSITION,
-                default=self.config_entry.options.get(
-                    OPT_FAVORITE_POSITION, DEFAULT_FAVORITE_POSITION
-                ),
-            ): selector.NumberSelector(
-                selector.NumberSelectorConfig(min=0, max=100, step=1, mode="slider")
-            ),
-            vol.Optional(
-                OPT_USE_FAVORITE_FOR_OPEN,
-                default=self.config_entry.options.get(
-                    OPT_USE_FAVORITE_FOR_OPEN, DEFAULT_USE_FAVORITE_FOR_OPEN
-                ),
-            ): bool,
             # Limit configuration button
             vol.Optional("configure_limits", default=False): bool,
             # Delete all timers button
             vol.Optional("delete_all_timers_confirm", default=False): bool,
         }
+
+        is_3l = getattr(blind_device, "protocol", PROTOCOL_TUISS) == PROTOCOL_3L
+        default_unit = FAVORITE_UNIT_DEGREES if is_3l else FAVORITE_UNIT_PERCENT
+        current_unit = self.config_entry.options.get(OPT_FAVORITE_UNIT, default_unit)
+        default_fav = (
+            DEFAULT_FAVORITE_POSITION_DEGREES
+            if (is_3l and current_unit == FAVORITE_UNIT_DEGREES)
+            else DEFAULT_FAVORITE_POSITION
+        )
+
+        if is_3l:
+            options_schema[
+                vol.Optional(
+                    OPT_FAVORITE_UNIT,
+                    default=current_unit,
+                )
+            ] = selector.SelectSelector(
+                selector.SelectSelectorConfig(
+                    options=[
+                        {"value": FAVORITE_UNIT_DEGREES, "label": "Degrees (°)"},
+                        {"value": FAVORITE_UNIT_PERCENT, "label": "Percent (%)"},
+                    ],
+                    mode=selector.SelectSelectorMode.DROPDOWN,
+                )
+            )
+            options_schema[
+                vol.Required(
+                    OPT_FAVORITE_POSITION,
+                    default=self.config_entry.options.get(
+                        OPT_FAVORITE_POSITION, default_fav
+                    ),
+                )
+            ] = selector.NumberSelector(
+                selector.NumberSelectorConfig(min=0, max=180, step=1, mode="box")
+            )
+        else:
+            options_schema[
+                vol.Required(
+                    OPT_FAVORITE_POSITION,
+                    default=self.config_entry.options.get(
+                        OPT_FAVORITE_POSITION, DEFAULT_FAVORITE_POSITION
+                    ),
+                )
+            ] = selector.NumberSelector(
+                selector.NumberSelectorConfig(min=0, max=100, step=1, mode="slider")
+            )
+
+        options_schema[
+            vol.Optional(
+                OPT_USE_FAVORITE_FOR_OPEN,
+                default=self.config_entry.options.get(
+                    OPT_USE_FAVORITE_FOR_OPEN, DEFAULT_USE_FAVORITE_FOR_OPEN
+                ),
+            )
+        ] = bool
 
         # Add speed control option only for supported models
         if model_type in SPEED_CONTROL_SUPPORTED_MODELS:
