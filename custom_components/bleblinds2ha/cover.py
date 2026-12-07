@@ -30,7 +30,6 @@ from homeassistant.helpers.device_registry import (
 )
 from homeassistant.exceptions import HomeAssistantError
 
-
 from .const import (
     DOMAIN,
     OPT_RESTART_ATTEMPTS,
@@ -38,8 +37,12 @@ from .const import (
     BLIND_SPEED_LIST,
     OPT_BLIND_SPEED,
     SPEED_CONTROL_SUPPORTED_MODELS,
+    PROTOCOL_TUISS,
+    PROTOCOL_3L,
     OPT_FAVORITE_POSITION,
     DEFAULT_FAVORITE_POSITION,
+    DEFAULT_FAVORITE_POSITION_DEGREES,
+    OPT_FAVORITE_UNIT,
     OPT_USE_FAVORITE_FOR_OPEN,
     DEFAULT_USE_FAVORITE_FOR_OPEN,
     OPT_BATTERY_CHECK_DAYS,
@@ -47,6 +50,8 @@ from .const import (
     ConnectionTimeout,
     DeviceNotFound,
 )
+
+from .protocol import resolve_favorite_position
 from .hub import TuissBlind
 
 _LOGGER = logging.getLogger(__name__)
@@ -98,7 +103,7 @@ async def async_setup_entry(
 
     platform = entity_platform.async_get_current_platform()
     platform.async_register_entity_service(
-        "get_blind_position", GET_BLIND_POSITION_SCHEMA, async_action_get_blind_position
+        "get_blind_position", GET_BLIND_POSITION_SCHEMA, _get_blind_position
     )
 
     platform.async_register_entity_service(
@@ -215,8 +220,16 @@ async def async_setup_entry(
         set_position_tasks = []
         if favourite:
             for entity in connected_entities:
-                fav_pos = entity.config_entry.options.get(
-                    OPT_FAVORITE_POSITION, DEFAULT_FAVORITE_POSITION
+                blind_proto = getattr(entity._blind, "protocol", PROTOCOL_TUISS)
+                default_fav = (
+                    DEFAULT_FAVORITE_POSITION_DEGREES
+                    if blind_proto == PROTOCOL_3L
+                    else DEFAULT_FAVORITE_POSITION
+                )
+                fav_pos = resolve_favorite_position(
+                    entity.config_entry.options.get(OPT_FAVORITE_POSITION, default_fav),
+                    protocol=blind_proto,
+                    unit=entity.config_entry.options.get(OPT_FAVORITE_UNIT),
                 )
                 set_position_tasks.append(
                     entity.async_set_cover_position(position=fav_pos, skip_battery_check=True)
@@ -415,11 +428,19 @@ class Tuiss(CoverEntity, RestoreEntity):
         if self.config_entry.option.get(
             OPT_USE_FAVORITE_FOR_OPEN, DEFAULT_USE_FAVORITE_FOR_OPEN
         ):
-            fav_pos = self.config_entry.options.get(
-                OPT_FAVORITE_POSITION, DEFAULT_FAVORITE_POSITION
+            blind_proto = getattr(self._blind, "protocol", PROTOCOL_TUISS)
+            default_fav = (
+                DEFAULT_FAVORITE_POSITION_DEGREES
+                if blind_proto == PROTOCOL_3L
+                else DEFAULT_FAVORITE_POSITION
+            )
+            fav_pos = resolve_favorite_position(
+                self.config_entry.options.get(OPT_FAVORITE_POSITION, default_fav),
+                protocol=blind_proto,
+                unit=self.config_entry.options.get(OPT_FAVORITE_UNIT),
             )
             _LOGGER.debug(
-                "%s: Opening cover to custom favorite position (%s%%)@,
+          d      "%s: Opening cover to custom favorite position (%s%%)@,
                 self._attr_name,
                 fav_pos,
             )
