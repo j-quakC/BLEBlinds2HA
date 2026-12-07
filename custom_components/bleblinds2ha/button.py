@@ -15,7 +15,8 @@ from .const import (
     OPT_FAVORITE_POSITION,
     DEFAULT_FAVORITE_POSITION,
 )
-from .hub import Hub, TuissBlind
+from .hub import Hub
+from .base_blind import BaseBlind
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -25,19 +26,19 @@ async def async_setup_entry(
     config_entry: ConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    """Set up the Tuiss button entities."""
+    """Set up the button entities."""
     hub: Hub = hass.data[DOMAIN][config_entry.entry_id]
     async_add_entities(
-        [TuissFavoritePositionButton(blind, config_entry) for blind in hub.blinds]
+        [BlindFavoritePositionButton(blind, config_entry) for blind in hub.blinds]
     )
 
 
-class TuissFavoritePositionButton(ButtonEntity):
-    """Tuiss 'Go to Favorite Position' button."""
+class BlindFavoritePositionButton(ButtonEntity):
+    """'Go to Favorite Position' button."""
 
     _attr_has_entity_name = True
 
-    def __init__(self, blind: TuissBlind, config_entry: ConfigEntry) -> None:
+    def __init__(self, blind: BaseBlind, config_entry: ConfigEntry) -> None:
         """Initialize the button."""
         self.blind = blind
         self.config_entry = config_entry
