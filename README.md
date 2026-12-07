@@ -11,7 +11,7 @@ For best results, [ESPHome Bluetooth proxies](https://esphome.io/components/blue
 ## Supported Hardware
 
 - **Tuiss SmartView (`TS3000`, `TS5200`, `TS5300`, `TS2600`, `TS2900`, `TS5001`, `TS5101`)**: Roller and motorised blinds (including variable motor speeds on supported models).
-- **3L Smart Blinds / Blinds2Go (`WOOD50T` and other `WOOD*` / `3L*` BLE tilt motors)**: Wooden Venetian tilt blinds (`0–180°` slat angle control, battery status, and limit calibration).
+- **3L Smart Blinds / Blinds2Go (`WOOD50T` BLE tilt motors)**: Wooden Venetian tilt blinds (`0–180°` slat angle control, battery status, and limit calibration).
 
 ## Installation and Setup ##
 *Note: Devices should be automatically discovered if they are in range of a Bluetooth adapter/proxy once you have completed steps 1-3. If your blinds are not discovered, they may be out of Bluetooth range. Please check that you can connect to them using their respective app from the exact location of your Bluetooth adapters, and adjust their positions accordingly. If they are still not discovered, you can add them manually by following the remaining steps below.*
