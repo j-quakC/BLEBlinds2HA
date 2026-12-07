@@ -26,6 +26,7 @@ from .const import (
     BLIND_NOTIFY_CHARACTERISTIC,
     TRAVERSAL_UPDATE_THRESHOLD,
     UUID,
+    PROTOCOL_TUISS,
     INITIALIZATION_MESSAGE,
     DEFAULT_RESTART_ATTEMPTS,
     DeviceNotFound,
@@ -36,6 +37,9 @@ from .const import (
     CMD_SPEED_STANDARD,
     CMD_SPEED_COMFORT,
     CMD_SPEED_SLOW,
+    NOTIFY_OPCODE_STATUS,
+    NOTIFY_OPCODE_MOVE_COMPLETE,
+    BATTERY_LOW_THRESHOLD,
 )
 from .limits import BlindLimitsMixin
 from .presets import BlindPresetsMixin
