@@ -33,7 +33,6 @@ from .const import (
     NoConnectableBluetoothAdapter,
     TIMEOUT_SECONDS,
     CMD_STOP,
-    CMD_BATTERY_STATUS,
     CMD_SPEED_STANDARD,
     CMD_SPEED_COMFORT,
     CMD_SPEED_SLOW,
