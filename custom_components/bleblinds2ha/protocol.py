@@ -84,3 +84,18 @@ def build_timestamp_command(now: datetime.datetime) -> bytes:
         f"{now.day:02x}{now.hour:02x}{now.minute:02x}{now.second:02x}"
     )
     return bytes.fromhex(timestamp_hex)
+
+def resolve_favorite_position(
+    raw_value: float,
+    protocol: str = PROTOCOL_TUISS,
+    unit: str | None = None,
+) -> float:
+    """Convert favorite position (degrees or percent) into a 0-100 HA percentage."""
+    val = float(raw_value)
+    if protocol == PROTOCOL_3L:
+        effective_unit = unit or FAVORITE_UNIT_DEGREES
+        if effective_unit == FAVORITE_UNIT_DEGREES:
+            return round(
+                (max(0.0, min(THREEL_MAX_ANGLE, val)) / THREEL_MAX_ANGLE) * 100.0, 1
+            )
+    return max(0.0, min(100.0, val))
