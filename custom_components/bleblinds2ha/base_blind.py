@@ -111,6 +111,9 @@ class BaseBlind(BlindLimitsMixin, BlindTimersMixin, BlindPresetsMixin):
     def _get_battery_command(self) -> str:
         raise NotImplementedError
 
+    def _get_reactivate_command(self) -> str:
+        raise NotImplementedError
+
     def _parse_position_from_d1(self, decimals: list[int]) -> float:
         raise NotImplementedError
 
