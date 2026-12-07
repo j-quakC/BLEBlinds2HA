@@ -1,4 +1,4 @@
-"""Position preset select entity for Tuiss2HA."""
+"""Position preset select entity for BLEBlinds2HA."""
 
 from __future__ import annotations
 
@@ -11,7 +11,8 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import DOMAIN
-from .hub import Hub, TuissBlind
+from .hub import Hub
+from .base_blind import BaseBlind
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -21,15 +22,15 @@ async def async_setup_entry(
     config_entry: ConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    """Set up the Tuiss select entities (one preset selector per blind)."""
+    """Set up the Blind select entities (one preset selector per blind)."""
     hub: Hub = hass.data[DOMAIN][config_entry.entry_id]
     async_add_entities(
-        [TuissPresetSelect(blind) for blind in hub.blinds]
+        [BlindPresetSelect(blind) for blind in hub.blinds]
     )
 
 
-class TuissPresetSelect(SelectEntity):
-    """Dropdown of saved position presets for a Tuiss blind.
+class BlindPresetSelect(SelectEntity):
+    """Dropdown of saved position presets for a blind.
 
     The selected option is *derived* from the live cover position rather
     than stored: any preset whose value matches the current position is
@@ -42,7 +43,7 @@ class TuissPresetSelect(SelectEntity):
     _attr_icon = "mdi:bookmark-multiple"
     should_poll = False
 
-    def __init__(self, blind: TuissBlind) -> None:
+    def __init__(self, blind: BaseBlind) -> None:
         """Initialize the select entity."""
         self.blind = blind
         self._attr_unique_id = f"{self.blind.blind_id}_preset_select"
