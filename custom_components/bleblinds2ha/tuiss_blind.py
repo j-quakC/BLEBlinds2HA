@@ -25,7 +25,7 @@ class TuissBlind(BaseBlind):
     
     def _get_reactivate_command(self) -> str:
         """Return Tuiss reactivate command."""
-    return CMD_BLIND_REACTIVATE_TUISS
+        return CMD_BLIND_REACTIVATE_TUISS
 
     def _parse_position_from_d1(self, decimals: list[int]) -> float:
         """Parse Tuiss 0-1000 fixed-point position from D1 notification."""
