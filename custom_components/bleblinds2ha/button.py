@@ -12,9 +12,14 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import (
     DOMAIN,
+    PROTOCOL_TUISS,
+    PROTOCOL_3L,
     OPT_FAVORITE_POSITION,
     DEFAULT_FAVORITE_POSITION,
+    DEFAULT_FAVORITE_POSITION_DEGREES,
+    OPT_FAVORITE_UNIT,
 )
+from .protocol import resolve_favorite_position
 from .hub import Hub
 from .base_blind import BaseBlind
 
@@ -53,8 +58,16 @@ class BlindFavoritePositionButton(ButtonEntity):
 
     async def async_press(self) -> None:
         """Handle the button press by calling the cover's set_position service."""
-        favorite_position = self.config_entry.options.get(
-            OPT_FAVORITE_POSITION, DEFAULT_FAVORITE_POSITION
+        blind_proto = getattr(self.blind, "protocol", PROTOCOL_TUISS)
+        default_fav = (
+            DEFAULT_FAVORITE_POSITION_DEGREES
+            if blind_proto == PROTOCOL_3L
+            else DEFAULT_FAVORITE_POSITION
+        )
+        favorite_position = resolve_favorite_position(
+            self.config_entry.options.get(OPT_FAVORITE_POSITION, default_fav),
+            protocol=blind_proto,
+            unit=self.config_entry.options.get(OPT_FAVORITE_UNIT),
         )
         _LOGGER.info(
             "Moving blind %s to favorite position %s%%",
