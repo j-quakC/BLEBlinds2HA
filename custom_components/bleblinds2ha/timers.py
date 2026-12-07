@@ -5,20 +5,16 @@ import asyncio
 import logging
 
 from homeassistant.exceptions import HomeAssistantError
-
-from . import hub
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 
 from .const import (
     DOMAIN,
     UUID,
     BLIND_NOTIFY_CHARACTERISTIC,
-    CONNECTION_MESSAGE,
     INITIALIZATION_MESSAGE,
-    CMD_BATTERY_STATUS,
     CMD_TIMER_REQUEST,
     CMD_TIMER_DELETE_BASE,
     CMD_TIMER_RESET,
-    CMD_BLIND_REACTIVATE,
 )
 from .protocol import create_timer_command, split_data
 
@@ -76,7 +72,7 @@ class BlindTimersMixin:
 
             await self._async_start_notify(timer_id_callback)
 
-            await self.send_command(UUID, bytes.fromhex(CONNECTION_MESSAGE))
+            await self.send_command(UUID, bytes.fromhex(self._get_connection_message()))
             await self.send_timestamp()
             await self.send_command(UUID, bytes.fromhex(CMD_TIMER_REQUEST))
 
@@ -106,7 +102,7 @@ class BlindTimersMixin:
             timer_command = create_timer_command(timer_id, days, time_str, position)
 
             await self.send_command(UUID, bytes.fromhex(timer_command))
-            await self.send_command(UUID, bytes.fromhex(CMD_BATTERY_STATUS))
+            await self.send_command(UUID, bytes.fromhex(self._get_battery_command()))
 
             existing_ha_indices = {
                 t.get("ha_index") for t in self.timers.values() if "ha_index" in t
@@ -125,7 +121,7 @@ class BlindTimersMixin:
             }
 
             await self.async_save_timer()
-            hub.async_dispatcher_send(
+            async_dispatcher_send(
                 self.hub._hass, f"{DOMAIN}_add_timer_{self.blind_id}", timer_id
             )
             return timer_id
@@ -149,17 +145,17 @@ class BlindTimersMixin:
         try:
             await self.ensure_connected()
 
-            await self.send_command(UUID, bytes.fromhex(CONNECTION_MESSAGE))
+            await self.send_command(UUID, bytes.fromhex(self._get_connection_message()))
             await self.send_timestamp()
             await self.send_command(UUID, bytes.fromhex(INITIALIZATION_MESSAGE))
             delete_hex = f"{CMD_TIMER_DELETE_BASE}{int(timer_id):02x}"
             await self.send_command(UUID, bytes.fromhex(delete_hex))
-            await self.send_command(UUID, bytes.fromhex(CMD_BATTERY_STATUS))
+            await self.send_command(UUID, bytes.fromhex(self._get_battery_command()))
 
             if timer_id in self.timers:
                 del self.timers[timer_id]
                 await self.async_save_timer()
-                hub.async_dispatcher_send(
+                async_dispatcher_send(
                     self.hub._hass,
                     f"{DOMAIN}_delete_timer_{self.blind_id}_{timer_id}",
                 )
@@ -184,7 +180,7 @@ class BlindTimersMixin:
         try:
             await self.ensure_connected()
 
-            await self.send_command(UUID, bytes.fromhex(CONNECTION_MESSAGE))
+            await self.send_command(UUID, bytes.fromhex(self._get_connection_message()))
             await self.send_timestamp()
             await self.send_command(UUID, bytes.fromhex(INITIALIZATION_MESSAGE))
             await self.send_command(UUID, bytes.fromhex(CMD_TIMER_RESET))
@@ -194,12 +190,12 @@ class BlindTimersMixin:
                 self._client = None
 
             await self.attempt_connection()
-            await self.send_command(UUID, bytes.fromhex(CMD_BLIND_REACTIVATE))
+            await self.send_command(UUID, bytes.fromhex(self._get_reactivate_command()))
 
             if self.timers:
                 timer_ids = list(self.timers.keys())
                 for timer_id in timer_ids:
-                    hub.async_dispatcher_send(
+                    async_dispatcher_send(
                         self.hub._hass,
                         f"{DOMAIN}_delete_timer_{self.blind_id}_{timer_id}",
                     )
