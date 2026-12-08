@@ -425,7 +425,7 @@ class Tuiss(CoverEntity, RestoreEntity):
 
     async def async_open_cover(self, **kwargs: Any) -> None:
         """Open the cover or move to favorite position if configured"""
-        if self.config_entry.option.get(
+        if self.config_entry.options.get(
             OPT_USE_FAVORITE_FOR_OPEN, DEFAULT_USE_FAVORITE_FOR_OPEN
         ):
             blind_proto = getattr(self._blind, "protocol", PROTOCOL_TUISS)
