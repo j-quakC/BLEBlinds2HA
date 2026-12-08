@@ -37,6 +37,8 @@ from .const import (
     CMD_SPEED_STANDARD,
     CMD_SPEED_COMFORT,
     CMD_SPEED_SLOW,
+    CMD_LIMITS_STEP_UP,
+    CMD_LIMITS_STEP_DOWN,
     NOTIFY_OPCODE_STATUS,
     NOTIFY_OPCODE_MOVE_COMPLETE,
     BATTERY_LOW_THRESHOLD,
@@ -84,6 +86,7 @@ class BaseBlind(BlindLimitsMixin, BlindTimersMixin, BlindPresetsMixin):
         self._restart_attempts: int | None = None
         self._position_on_restart: bool | None = None
         self._blind_speed: str | None = None
+        self._identify_task: aysncio.Task | None = None
         self._locked = False
         self._attr_traversal_speed: float | None = None
         self._last_connection_error: str | None = None  # For logging when connection fails
@@ -399,7 +402,58 @@ class BaseBlind(BlindLimitsMixin, BlindTimersMixin, BlindPresetsMixin):
             self._read_response_event.set()
             self.publish_updates()
 
+    async def _async_identify_worker(self, duration_seconds: int = 90) -> None:
+        """Keep one BLE connection open and pulse up/down every 5s until stopped or timed out."""
+        try:
+            await self.ensure_connected()
+            if not (self._client and self._client.is_connected):
+                return
 
+            step_up = bytes.fromhex(CMD_LIMITS_STEP_UP)
+            step_down = bytes.fromhex(CMD_LIMITS_STEP_DOWN)
+            deadline = dt_util.now() + datetime.timedelta(seconds=duration_seconds)
+
+            while dt_util.now() < deadline and self._client and self._client.is_connected:
+                for _ in range(3):
+                    await self.send_command(UUID, step_up)
+                    await asyncio.sleep(0.25)
+                await asyncio.sleep(0.5)
+                for _ in range(3):
+                    await self.send_command(UUID, step_down)
+                    await asyncio.sleep(0.25)
+
+                # Wait 5 seconds before next wiggle (cancels immediately if stopped)
+                await asyncio.sleep(5.0)
+        except asyncio.CancelledError:
+            _LOGGER.debug("%s: Identify loop cancelled", self.name)
+        except Exception as err:
+            _LOGGER.debug("%s: Identify loop error: %s", self.name, err)
+        finally:
+            self._locked = False
+            await self.disconnect()
+
+    async def start_identify(self, duration_seconds: int = 90) -> None:
+        """Start pulsing the blind on a single BLE connection."""
+        await self.stop_identify()
+        if self._locked:
+            return
+        self._locked = True
+        self._identify_task = self.hub._hass.async_create_task(
+            self._async_identify_worker(duration_seconds)
+        )
+
+    async def stop_identify(self) -> None:
+        """Stop pulsing and disconnect cleanly."""
+        if self._identify_task and not self._identify_task.done():
+            self._identify_task.cancel()
+            try:
+                await self._identify_task
+            except asyncio.CancelledError:
+                pass
+        self._identify_task = None
+        if self._locked:
+            self._locked = False
+            await self.disconnect()
 
     async def set_speed(self) -> None:
         """Set the speed for supported blind types"""
