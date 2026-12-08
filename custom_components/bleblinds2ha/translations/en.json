@@ -11,8 +11,8 @@
                 }
             },
             "confirm": {
-                "title": "Discovered {name}",
-                "description": "Click 'Identify Blind' to make the blind wiggle every 5 seconds (auto-stops after 90s), or proceed directly to name and save it.",
+                "title": "Discovered BLE Blind",
+                "description": "Click 'Identify Blind' to make {name} wiggle every 5 seconds (auto-stops after 90s), or proceed directly to name and save it.",
                 "menu_options": {
                     "identify_start": "Identify Blind (Wiggle every 5s)",
                     "identify_stop": "Found It! (Stop & Name Blind)",
