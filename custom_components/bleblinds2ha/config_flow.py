@@ -84,6 +84,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     def __init__(self) -> None:
         """Initialise a config flow"""
         self._discovery_info: BluetoothServiceInfoBleak | None = None
+        self._identify_hub: Hub | None = None
         # self._mac_code: str | None = None
 
     async def async_step_user(
@@ -156,7 +157,63 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_confirm(
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
-        _LOGGER.debug("%s: Ready to add the device %s", self._discovery_info.name, self._discovery_info.address)
+        """Show discovery menu with Identify or Name & Save options."""
+        assert self._discovery_info is not None
+        is_identifying = (
+            self._identify_hub is not None
+            and self._identify_hub.blinds[0]._identify_task is not None
+            and not self._identify_hub.blinds[0]._identify_task.done()
+        )
+        menu_options = (
+            ["identify_stop"]
+            if is_identifying
+            else ["identify_start", "confirm_save"]
+        )
+        return self.async_show_menu(
+            step_id="confirm",
+            menu_options=menu_options,
+            description_placeholders={
+                "name": f"{self._discovery_info.name or 'BLE Blind'} ({self._discovery_info.address})"
+            },
+        )
+
+    async def async_step_identify_start(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """Connect once and pulse the discovered blind for up to 90s."""
+        assert self._discovery_info is not None
+        discovered_name = (self._discovery_info.name or "").upper()
+        default_protocol = (
+            PROTOCOL_3L
+            if discovered_name.startswith(("WOOD", "3L"))
+            else PROTOCOL_TUISS
+        )
+        self._identify_hub = Hub(
+            self.hass,
+            self._discovery_info.address,
+            self._discovery_info.name or self._discovery_info.address,
+            protocol=default_protocol,
+        )
+        await self._identify_hub.blinds[0].start_identify(duration_seconds=90)
+        return await self.async_step_confirm()
+
+    async def async_step_identify_stop(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """Stop pulsing, disconnect, and go straight to the naming form."""
+        if self._identify_hub is not None:
+            await self._identify_hub.blinds[0].stop_identify()
+            self._identify_hub = None
+        return await self.async_step_confirm_save()
+
+    async def async_step_confirm_save(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """Name and save the discovered blind."""
+        assert self._discovery_info is not None
+        if self._identify_hub is not None:
+            await self._identify_hub.blinds[0].stop_identify()
+            self._identify_hub = None
 
         discovered_name = (self._discovery_info.name or "").upper()
         default_protocol = (
@@ -164,21 +221,14 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             if discovered_name.startswith(("WOOD", "3L"))
             else PROTOCOL_TUISS
         )
-        
+
         if user_input is not None:
-            _LOGGER.debug(
-                "%s: Ready to add the device %s",
-                user_input[CONF_BLIND_NAME],
-                self._discovery_info.address,
-            )
             user_input[CONF_BLIND_HOST] = self._discovery_info.address
             _title = await validate_input(self.hass, user_input)
-
-            _LOGGER.debug("%s: Creating the entry", user_input[CONF_BLIND_NAME])
             return self.async_create_entry(title=_title, data=user_input)
 
         return self.async_show_form(
-            step_id="confirm",
+            step_id="confirm_save",
             data_schema=vol.Schema(
                 {
                     vol.Required(CONF_BLIND_NAME): str,
@@ -195,9 +245,10 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     ),
                 }
             ),
-            description_placeholders=self.context["title_placeholders"],
+            description_placeholders={
+                "name": f"{self._discovery_info.name or 'BLE Blind'} ({self._discovery_info.address})"
+            },
         )
-
 
 async def validate_input(hass: HomeAssistant, data: dict) -> dict[str, Any]:
     """Validate the user input allows us to connect."""
