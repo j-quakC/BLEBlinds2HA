@@ -440,7 +440,7 @@ class Tuiss(CoverEntity, RestoreEntity):
                 unit=self.config_entry.options.get(OPT_FAVORITE_UNIT),
             )
             _LOGGER.debug(
-          d      "%s: Opening cover to custom favorite position (%s%%)@,
+                "%s: Opening cover to custom favorite position (%s%%)",
                 self._attr_name,
                 fav_pos,
             )
