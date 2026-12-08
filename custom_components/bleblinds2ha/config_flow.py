@@ -159,6 +159,9 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     ) -> FlowResult:
         """Show discovery menu with Identify or Name & Save options."""
         assert self._discovery_info is not None
+        display_name = ( f"{self._discovery_info.name or 'BLE BLind'} ({self._discovery_info.address})" )
+        self.context["title_placeholders"] = {"name": display_name}
+        
         is_identifying = (
             self._identify_hub is not None
             and self._identify_hub.blinds[0]._identify_task is not None
