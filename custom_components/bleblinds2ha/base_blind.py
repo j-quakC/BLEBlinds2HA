@@ -408,6 +408,7 @@ class BaseBlind(BlindLimitsMixin, BlindTimersMixin, BlindPresetsMixin):
         try:
             await self.ensure_connected()
             if not (self._client and self._client.is_connected):
+                _LOGGER.warning("%s: Could not connect to blind for identify", self.name)
                 return
 
             # 1. Read the blind's current position (0-100%)
@@ -464,7 +465,7 @@ class BaseBlind(BlindLimitsMixin, BlindTimersMixin, BlindPresetsMixin):
         except asyncio.CancelledError:
             _LOGGER.debug("%s: Identify loop cancelled", self.name)
         except Exception as err:
-            _LOGGER.debug("%s: Identify loop error: %s", self.name, err)
+            _LOGGER.warning("%s: Identify loop error: %s", self.name, err)
         finally:
             # Ensure blind returns to its original position before disconnecting
             if start_pos is not None and self._client and self._client.is_connected:
