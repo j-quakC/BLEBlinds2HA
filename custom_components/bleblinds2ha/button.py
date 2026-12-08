@@ -34,7 +34,13 @@ async def async_setup_entry(
     """Set up the button entities."""
     hub: Hub = hass.data[DOMAIN][config_entry.entry_id]
     async_add_entities(
-        [BlindFavoritePositionButton(blind, config_entry) for blind in hub.blinds]
+        [
+            entity
+            for blind in hub.blinds
+            for entity in (
+                BlindFavoritePositionButton(blind, config_entry),
+                BlindIdentifyButton(blind),    
+        ]
     )
 
 
@@ -97,3 +103,32 @@ class BlindFavoritePositionButton(ButtonEntity):
                 "Could not find cover entity for blind %s to set favorite position",
                 self.blind.name,
             ) 
+class BlindIdentifyButton(ButtonEntity):
+    """Diagnostic 'Identify' button that pulses the blind motor."""
+
+    _attr_has_entity_name = True
+    _attr_device_class = ButtonDeviceClass.IDENTIFY
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(self, blind: BaseBlind) -> None:
+        """Initialize the identify button."""
+        self.blind = blind
+        self._attr_unique_id = f"{self.blind.blind_id}_identify"
+        self._attr_name = "Identify"
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, self.blind.blind_id)},
+            name=self.blind.name,
+            manufacturer=self.blind.hub.manufacturer,
+            model=self.blind.model,
+        )
+
+    async def async_press(self) -> None:
+        """Toggle a 15-second identify wiggle on a single BLE connection."""
+        is_running = (
+            self.blind._identify_task is not None
+            and not self.blind._identify_task.done()
+        )
+        if is_running:
+            await self.blind.stop_identify()
+        else:
+            await self.blind.start_identify(duration_seconds=15)
