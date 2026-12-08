@@ -270,7 +270,7 @@ class BaseBlind(BlindLimitsMixin, BlindTimersMixin, BlindPresetsMixin):
             self._notify_registered = False  # fresh connection has no subscriptions
             
             # send the maintain connection message
-            await self._client.write_gatt_char(UUID, bytes.fromhex(self._get_connection_messag()))
+            await self._client.write_gatt_char(UUID, bytes.fromhex(self._get_connection_message()))
 
             # send the connection timestamp message
             await self.send_timestamp()
