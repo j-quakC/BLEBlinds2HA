@@ -148,8 +148,6 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         _LOGGER.debug("%s: Discovered bluetooth device: %s", discovery_info.name, discovery_info.as_dict())
         await self.async_set_unique_id(discovery_info.address)
         self._abort_if_unique_id_configured()
-
-        self.context["title_placeholders"] = {"name": discovery_info.address}
         self._discovery_info = discovery_info
         return await self.async_step_confirm()
 
