@@ -39,7 +39,8 @@ async def async_setup_entry(
             for blind in hub.blinds
             for entity in (
                 BlindFavoritePositionButton(blind, config_entry),
-                BlindIdentifyButton(blind),    
+                BlindIdentifyButton(blind),
+            )
         ]
     )
 
