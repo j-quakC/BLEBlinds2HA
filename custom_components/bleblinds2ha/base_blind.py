@@ -412,37 +412,19 @@ class BaseBlind(BlindLimitsMixin, BlindTimersMixin, BlindPresetsMixin):
                 return
 
             # 1. Read the blind's current position (0-100%)
-            pos_event = asyncio.Event()
-
-            async def _on_pos_notify(
-                sender: BleakGATTCharacteristic, data: bytearray
-            ) -> None:
-                nonlocal start_pos
-                decimals = self.split_data(data)
-                if len(decimals) >= 9:
-                    start_pos = self._parse_position_from_d1(decimals)
-                    self._current_cover_position = start_pos
-                    pos_event.set()
-
-            await self._async_start_notify(_on_pos_notify)
+            self._read_response_event.clear()
+            await self._async_start_notify(self.position_callback)
             await self.send_command(UUID, bytes.fromhex(INITIALIZATION_MESSAGE))
             try:
-                await asyncio.wait_for(pos_event.wait(), timeout=3.0)
+                await asyncio.wait_for(self._read_response_event.wait(), timeout=5.0)
             except asyncio.TimeoutError:
                 _LOGGER.debug("%s: Timed out reading start position for identify", self.name)
-            finally:
-                try:
-                    await self._client.stop_notify(BLIND_NOTIFY_CHARACTERISTIC)
-                except Exception:
-                    pass
-                self._notify_registered = False
 
-            if start_pos is None:
-                start_pos = (
-                    float(self._current_cover_position)
-                    if self._current_cover_position is not None
-                    else 50.0
-                )
+            start_pos = (
+                float(self._current_cover_position)
+                if self._current_cover_position is not None
+                else 50.0
+            )
 
             # 2. Pick a 4% nudge away from the nearest end-stop, then return to start_pos
             nudge = 4.0
@@ -453,14 +435,20 @@ class BaseBlind(BlindLimitsMixin, BlindTimersMixin, BlindPresetsMixin):
             )
             move_wiggle = bytes.fromhex(self.hex_convert(wiggle_pos))
             move_home = bytes.fromhex(self.hex_convert(start_pos))
-
+            
+            _LOGGER.info(
+                "%s: Identify wiggle started (start=%s%%, wiggle=%s%%)",
+                self.name,
+                start_pos,
+                wiggle_pos,
+            )
             deadline = dt_util.now() + datetime.timedelta(seconds=duration_seconds)
 
             while dt_util.now() < deadline and self._client and self._client.is_connected:
                 await self.send_command(UUID, move_wiggle)
-                await asyncio.sleep(1.2)
+                await asyncio.sleep(1.5)
                 await self.send_command(UUID, move_home)
-                await asyncio.sleep(1.2)
+                await asyncio.sleep(1.5)
                 await asyncio.sleep(4.0)
         except asyncio.CancelledError:
             _LOGGER.debug("%s: Identify loop cancelled", self.name)
@@ -473,11 +461,12 @@ class BaseBlind(BlindLimitsMixin, BlindTimersMixin, BlindPresetsMixin):
                     await self.send_command(
                         UUID, bytes.fromhex(self.hex_convert(start_pos))
                     )
-                    await asyncio.sleep(1.0)
+                    await asyncio.sleep(1.2)
                 except Exception:
                     pass
             self._locked = False
             await self.disconnect()
+    
     async def start_identify(self, duration_seconds: int = 90) -> None:
         """Start pulsing the blind on a single BLE connection."""
         await self.stop_identify()
