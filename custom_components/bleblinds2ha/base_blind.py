@@ -420,11 +420,18 @@ class BaseBlind(BlindLimitsMixin, BlindTimersMixin, BlindPresetsMixin):
             except asyncio.TimeoutError:
                 _LOGGER.debug("%s: Timed out reading start position for identify", self.name)
 
-            start_pos = (
-                float(self._current_cover_position)
-                if self._current_cover_position is not None
-                else 50.0
-            )
+            #start_pos = (
+            #    float(self._current_cover_position)
+            #    if self._current_cover_position is not None
+            #    else 50.0
+            #)
+
+            if start_pos is None:
+                _LOGGER.warning(
+                    "%s: Could not read current position — skipping identify wiggle",
+                    self.name,
+                )
+                return
 
             # 2. Pick a 4% nudge away from the nearest end-stop, then return to start_pos
             nudge = 4.0
@@ -433,8 +440,8 @@ class BaseBlind(BlindLimitsMixin, BlindTimersMixin, BlindPresetsMixin):
                 if start_pos >= 10.0
                 else min(100.0, start_pos + nudge)
             )
-            move_wiggle = bytes.fromhex(self.hex_convert(wiggle_pos))
-            move_home = bytes.fromhex(self.hex_convert(start_pos))
+            move_wiggle = bytes.fromhex(self.hex_convert(100.0 - wiggle_pos))
+            move_home = bytes.fromhex(self.hex_convert(100.0 - start_pos))
             
             _LOGGER.info(
                 "%s: Identify wiggle started (start=%s%%, wiggle=%s%%)",
