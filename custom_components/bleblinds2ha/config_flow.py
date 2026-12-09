@@ -421,7 +421,7 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
                     ),
                 )
             ] = selector.NumberSelector(
-                selector.NumberSelectorConfig(min=0, max=100, step=1, mode="slider")
+                selector.NumberSelectorConfig(min=0, max=100, step=0.1, mode="slider")
             )
 
         options_schema[
